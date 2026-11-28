@@ -1,0 +1,49 @@
+
+name: NexusMedia Android AAB Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK
+        run: |
+          sdkmanager "platforms;android-36"
+          sdkmanager "build-tools;36.0.0"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Extract Android Project
+        run: |
+          unzip -q NexusMediaAndroid-fixed.zip -d source
+
+      - name: Build Release AAB
+        working-directory: source/NexusMediaAndroid-fixed
+        run: gradle bundleRelease
+
+      - name: Upload AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: NexusMedia-Release-AAB
+          path: source/NexusMediaAndroid-fixed/app/build/outputs/bundle/release/*.aab
